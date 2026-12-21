@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="120,80">
+  <displayList>
+    <loader3D id="n0" name="spineNode" xy="0,0" size="120,80" url="ui://spine01sp_json" animation="move" skin="" loop="true"/>
+    <loader3D id="n1" name="spineNoUrl" xy="0,60" size="40,20" animation="move" skin=""/>
+  </displayList>
+</component>

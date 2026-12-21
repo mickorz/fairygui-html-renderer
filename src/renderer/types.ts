@@ -20,6 +20,48 @@ export interface Geo {
   size?: [number, number];
 }
 
+/** loader3D（Spine）渲染任务：节点渲染文件收集，html-renderer 统一输出内联运行时与启动脚本 */
+export interface SpineJob {
+  /** 页内唯一序号（对应 canvas data-fgui-spine 属性） */
+  idx: number;
+  /** 资产 key（骨架 json 文件路径） */
+  asset: string;
+  animation: string;
+  skin: string;
+  loop: boolean;
+  playing: boolean;
+  /** 非播放时的帧位置（0-100 百分比，SpineLoader 语义） */
+  frame: number;
+  /** canvas CSS 尺寸 */
+  w: number;
+  h: number;
+  /** 内容缩放（fill/shrinkOnly 计算结果） */
+  sx: number;
+  sy: number;
+  /** 内容对齐偏移 */
+  nx: number;
+  ny: number;
+  /** 骨架锚点在内容盒内的位置 */
+  ax: number;
+  ay: number;
+  /** 是否使用三角剖分渲染（含 mesh 附件时开启） */
+  tri: boolean;
+}
+
+export interface SpineAssetData {
+  /** 骨架 JSON 文本 */
+  json: string;
+  /** atlas 文本 */
+  atlas: string;
+  /** 图集页名（basename） -> 贴图 URL */
+  pages: Record<string, string>;
+}
+
+export interface SpineCollect {
+  assets: Map<string, SpineAssetData>;
+  jobs: SpineJob[];
+}
+
 /** 单个节点的渲染输入：分发层（html-renderer）组装后传给各节点渲染文件 */
 export interface NodeRenderInput {
   node: ParsedNode;
@@ -35,6 +77,8 @@ export interface NodeRenderInput {
   unsupported: UnsupportedItem[];
   /** image 染色收集（renderHtml 末尾生成 SVG defs） */
   tints: Set<string>;
+  /** loader3D Spine 任务收集 */
+  spines: SpineCollect;
   /** 递归渲染子场景（component/list 用） */
   renderChildren: (comp: ParsedComponent, ctx: RenderContext, stack: string[]) => string;
 }

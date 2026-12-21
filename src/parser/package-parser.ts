@@ -44,6 +44,16 @@ export interface OtherResource {
   path: string;
   /** font 专用：图集变体 BMFont 的图集 image 资源 id（package.xml texture 属性） */
   texture?: string;
+  /** spine 专用：依赖资源 id 列表（atlas / png 的 id，逗号分隔） */
+  require?: string;
+  /** spine 专用：骨架锚点 "x,y"（骨架原点在内容框中的位置） */
+  anchor?: string;
+  /** spine 专用：内容源尺寸（宽度） */
+  width?: number;
+  /** spine 专用：内容源尺寸（高度） */
+  height?: number;
+  /** spine 专用：预乘 alpha 标记 */
+  pma?: boolean;
 }
 
 export type Resource = ImageResource | ComponentResource | OtherResource;
@@ -87,7 +97,20 @@ export function loadPackage(pkgDir: string): FairyPackage {
       } else if (tag === "component") {
         resources.push({ kind: "component", id: e.id, name: e.name, path: e.path ?? "/", file, exported: e.exported === "true" });
       } else {
-        resources.push({ kind: "other", type: tag, id: e.id, name: e.name, path: e.path ?? "/", file, texture: e.texture });
+        resources.push({
+          kind: "other",
+          type: tag,
+          id: e.id,
+          name: e.name,
+          path: e.path ?? "/",
+          file,
+          texture: e.texture,
+          require: e.require,
+          anchor: e.anchor,
+          width: e.width !== undefined ? Number(e.width) : undefined,
+          height: e.height !== undefined ? Number(e.height) : undefined,
+          pma: e.pma === "true",
+        });
       }
     }
   }

@@ -52,6 +52,8 @@ export interface ParsedNode {
   defaultItemSize?: { w: number; h: number };
   /** component 节点递归展开后的子组件（由 scene-builder 构建填充） */
   childComp?: { file: string; comp: ParsedComponent; pkg?: import("./package-parser.js").FairyPackage };
+  /** loader3D（Spine）节点 url 解析结果（由 scene-builder 构建填充） */
+  spineRes?: SpineNodeRes;
   /** loader 节点 url 指向包内 image 的解析结果（由 scene-builder 构建填充） */
   loaderRes?: ImageResource | OtherResource;
   /** image 节点跨包引用（pkg 属性）的解析结果（由 scene-builder 构建填充） */
@@ -65,6 +67,21 @@ export interface ParsedNode {
   stableKey?: string;
   /** P0/P1 未支持的类型/属性原因（渲染时占位并上报） */
   unsupported?: string;
+}
+
+/** loader3D（Spine）节点 url 的解析结果 */
+export interface SpineNodeRes {
+  /** 骨架 JSON 文件绝对路径 */
+  jsonFile: string;
+  /** atlas 文本文件绝对路径 */
+  atlasFile: string;
+  /** 图集页：atlas 页文件名 -> 图片文件绝对路径 */
+  pages: { name: string; file: string }[];
+  /** 骨架锚点（骨架原点在内容盒中的位置，y-down） */
+  anchor: [number, number];
+  /** 内容源尺寸（package.xml spine 项 width/height） */
+  width: number;
+  height: number;
 }
 
 export interface Controller {
@@ -128,7 +145,7 @@ function parsePair(s: string | undefined): [number, number] | undefined {
   return [parts[0] ?? 0, parts[1] ?? 0];
 }
 
-const KNOWN_TYPES = new Set(["image", "text", "richtext", "inputtext", "graph", "group", "component", "list", "loader", "jta", "movieclip"]);
+const KNOWN_TYPES = new Set(["image", "text", "richtext", "inputtext", "graph", "group", "component", "list", "loader", "loader3D", "jta", "movieclip"]);
 const GEAR_KINDS: { tag: string; kind: Gear["kind"] }[] = [
   { tag: "gearDisplay", kind: "display" },
   { tag: "gearDisplay2", kind: "display2" },

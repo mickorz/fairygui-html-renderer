@@ -12,7 +12,9 @@ import { renderComponentNode } from "./nodes/component-node.js";
 import { renderListNode } from "./nodes/list-node.js";
 import { renderLoaderNode } from "./nodes/loader-node.js";
 import { renderJtaNode } from "./nodes/jta-node.js";
-import type { NodeRenderer, RenderContext, UnsupportedItem } from "./types.js";
+import { renderLoader3DNode } from "./nodes/loader3d-node.js";
+import { spineScriptsHtml } from "./spine-runtime.js";
+import type { NodeRenderer, RenderContext, SpineCollect, UnsupportedItem } from "./types.js";
 import { baseStyle, dataAttrs, esc, tintFilterDef } from "./utils.js";
 
 // 场景树 -> 静态 HTML 渲染器（入口）
@@ -39,10 +41,11 @@ const RENDERERS: Record<string, NodeRenderer> = {
   loader: renderLoaderNode,
   jta: renderJtaNode, // movieclip 序列帧动画：静态渲染单帧
   movieclip: renderJtaNode, // 真实导出版 displayList 直挂的 movieclip 节点（同 jta：单帧/多帧播放）
+  loader3D: renderLoader3DNode, // GLoader3D（Spine 骨骼）：页面内嵌 spine-canvas 运行时绘制 canvas
 };
 
-/** 创建持有本次渲染累积状态（未支持清单/染色集合）的渲染闭包 */
-function createRenderChildren(unsupported: UnsupportedItem[], tints: Set<string>) {
+/** 创建持有本次渲染累积状态（未支持清单/染色集合/Spine 任务）的渲染闭包 */
+function createRenderChildren(unsupported: UnsupportedItem[], tints: Set<string>, spines: SpineCollect) {
   function renderNode(
     node: ParsedNode,
     comp: ParsedComponent,
@@ -59,7 +62,7 @@ function createRenderChildren(unsupported: UnsupportedItem[], tints: Set<string>
       const attrs = dataAttrs(node, comp.file);
       return `<div ${attrs} class="fgui-node" style="${gearStyle}${baseStyle(geo, node)};border:1px dashed #ff4d4f;background:rgba(255,77,79,.08)"></div>`;
     }
-    return RENDERERS[node.type]({ node, comp, ctx, geo, gearStyle, colorOverride, stack, unsupported, tints, renderChildren });
+    return RENDERERS[node.type]({ node, comp, ctx, geo, gearStyle, colorOverride, stack, unsupported, tints, spines, renderChildren });
   }
   function renderChildren(
     comp: ParsedComponent,
@@ -81,7 +84,8 @@ export function renderHtml(
 ): string {
   const unsupported: UnsupportedItem[] = [];
   const tints = new Set<string>();
-  const renderChildrenFn = createRenderChildren(unsupported, tints);
+  const spines: SpineCollect = { assets: new Map(), jobs: [] };
+  const renderChildrenFn = createRenderChildren(unsupported, tints, spines);
   const inner = renderChildrenFn(comp, ctx, [path.normalize(comp.file)]);
 
   const bare = options.bare === true;
@@ -98,6 +102,8 @@ export function renderHtml(
       : "";
 
   const defs = tints.size ? `<svg width="0" height="0" style="position:absolute"><defs>${[...tints].map(tintFilterDef).join("")}</defs></svg>` : "";
+  // loader3D Spine 任务：仅当页面存在 loader3D 节点时内联运行时（无任务时输出空串，零开销零行为变化）
+  const spineScripts = spineScriptsHtml(spines);
 
   return `<!doctype html>
 <html lang="zh-CN">
@@ -125,6 +131,7 @@ ${listHtml}
     ${inner}
 </div>
 <script>${selectorScript()}</script>
+${spineScripts}
 </body>
 </html>
 `;

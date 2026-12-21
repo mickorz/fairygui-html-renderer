@@ -259,6 +259,16 @@ check("跨包：pkg 属性 image 解析为 pkgB 的图（无未找到上报）",
 check("跨包：pkg 属性 component 展开（子节点渲染出来）", crossHtml.includes("crossCmp") && crossHtml.includes("siblingImg"));
 check("跨包：子组件内部资源用目标包上下文（解析到 pkgB 图片）", /<img [^>]*data-fgui-name="siblingImg"[^>]*src="[^"]*pkgB[^"]*pic\.png"/.test(crossHtml));
 
+// ===== loader3D（Spine）：内嵌 spine-canvas 运行时 + canvas 任务 =====
+const spineRoot = path.resolve("tests/fixtures/spinefx");
+const spinePkg = loadPackage(path.join(spineRoot, "assets/spfx"));
+const spineScene = buildScene(getComponent(path.join(spineRoot, "assets/spfx/SpineFix.xml"), { fresh: true }), { pkg: spinePkg, root: spineRoot });
+const spineHtml = renderHtml(spineScene, { pkg: spinePkg, toAssetUrl: (f) => f });
+check("loader3D：canvas 输出 + 无未支持上报", /<canvas [^>]*data-fgui-spine="0"/.test(spineHtml) && !spineHtml.includes('<div class="unsupported-list">'));
+check("loader3D：内嵌 spine 运行时与任务数据（animation/skin/loop）", spineHtml.includes("__FGUI_SPINE__") && spineHtml.includes("SkeletonRenderer") && /"animation":"move"/.test(spineHtml));
+check("loader3D：无 url 节点灰底占位且不上报", spineHtml.includes(">Spine</div>"));
+check("loader3D：非 autoSize 按节点尺寸缩放布局（120x80 / 源 61x53）", /"w":120,"h":80/.test(spineHtml) && /"sx":1,"sy":1/.test(spineHtml));
+
 // ===== 阶段 N：N1 可滚容器 + N5 树骨架 =====
 // N1：组件级 overflow=scroll -> 可滚容器（overflow:auto）
 check("N1：overflow=scroll 可滚容器（overflow:auto）", /data-fgui-name="scroller"[^>]*overflow:auto/.test(flat(p4Html)));

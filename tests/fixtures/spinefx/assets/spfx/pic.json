@@ -1,0 +1,5 @@
+{"skeleton":{"hash":"fixture","spine":"3.8.99","x":-30,"y":-26,"width":61,"height":53},
+"bones":[{"name":"root"}],
+"slots":[{"name":"pic","bone":"root","attachment":"pic"}],
+"skins":[{"name":"default","attachments":{"pic":{"pic":{"width":61,"height":53}}}}],
+"animations":{"move":{"bones":{"root":{"translate":[{"time":0,"x":0,"y":0},{"time":0.5,"x":10,"y":0}]}}}}}

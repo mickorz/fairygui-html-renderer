@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<packageDescription id="spine01">
+  <resources>
+    <component id="c_sp" name="SpineFix.xml" path="/"/>
+    <misc id="sp_atlas" name="pic.atlas" path="/"/>
+    <image id="sp_png" name="pic.png" path="/" width="61" height="53"/>
+    <spine id="sp_json" name="pic.json" path="/" width="61" height="53" require="sp_atlas,sp_png" atlasNames="pic" anchor="30,26"/>
+  </resources>
+</packageDescription>

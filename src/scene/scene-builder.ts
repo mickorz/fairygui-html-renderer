@@ -134,6 +134,34 @@ export function buildScene(comp: ParsedComponent, opts: SceneOptions, ctx?: Buil
         }
       }
     }
+    // loader3D（Spine）：url 解析为 spine 资源，require 关联 atlas/贴图（同一目标包内），构建期填充 spineRes
+    if (copy.type === "loader3D" && opts.root && copy.attrs.url?.startsWith("ui://")) {
+      const hit = parseUiUrl(copy.attrs.url, globalIndexOf(opts.root));
+      const res = hit?.resource;
+      if (hit && res && res.kind === "other" && res.type === "spine") {
+        const targetPkg = loadPackageCached(hit.pkgDir);
+        const ids = (res.require ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+        let atlasFile = "";
+        const pages: { name: string; file: string }[] = [];
+        for (const id of ids) {
+          const r = targetPkg.byId(id);
+          if (!r) continue;
+          if (r.kind === "image") pages.push({ name: r.name, file: r.file });
+          else if (r.kind === "other" && r.name.toLowerCase().endsWith(".atlas")) atlasFile = r.file;
+        }
+        const anchorPair = (res.anchor ?? "").split(",").map(Number);
+        if (atlasFile) {
+          copy.spineRes = {
+            jsonFile: res.file,
+            atlasFile,
+            pages,
+            anchor: [Number.isFinite(anchorPair[0]) ? anchorPair[0] : 0, Number.isFinite(anchorPair[1]) ? anchorPair[1] : 0],
+            width: res.width ?? 0,
+            height: res.height ?? 0,
+          };
+        }
+      }
+    }
     // R13：UBB/富文本内的 [img]ui://x[/img] 构建期预解析为绝对路径（渲染期 toAssetUrl 转 URL）
     if (opts.root && copy.attrs.text?.includes("[img]")) {
       const idx = globalIndexOf(opts.root);
