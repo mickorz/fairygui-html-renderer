@@ -38,6 +38,7 @@ const RENDERERS: Record<string, NodeRenderer> = {
   list: renderListNode,
   loader: renderLoaderNode,
   jta: renderJtaNode, // movieclip 序列帧动画：静态渲染单帧
+  movieclip: renderJtaNode, // 真实导出版 displayList 直挂的 movieclip 节点（同 jta：单帧/多帧播放）
 };
 
 /** 创建持有本次渲染累积状态（未支持清单/染色集合）的渲染闭包 */

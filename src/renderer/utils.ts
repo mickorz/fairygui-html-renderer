@@ -41,6 +41,12 @@ export function baseStyle(geo: Geo, node: ParsedNode): string {
   else if (flip === "both") t.push("scale(-1,-1)");
   if (t.length) parts.push(`transform:${t.join(" ")}`);
   if (node.attrs.alpha !== undefined) parts.push(`opacity:${node.attrs.alpha}`);
+  // blend 混合模式：FairyGUI BlendMode -> CSS mix-blend-mode（add 用 plus-lighter 精确加法）。
+  // 其余取值（erase/mask/below 等）CSS 无等价合成，维持 normal（真实工程无样本）
+  const blend = node.attrs.blend;
+  if (blend === "add") parts.push("mix-blend-mode:plus-lighter");
+  else if (blend === "multiply") parts.push("mix-blend-mode:multiply");
+  else if (blend === "screen") parts.push("mix-blend-mode:screen");
   return parts.join(";");
 }
 

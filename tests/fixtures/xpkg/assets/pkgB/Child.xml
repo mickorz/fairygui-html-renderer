@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="120,20">
+  <displayList>
+    <image id="n0_sib" name="siblingImg" src="i_b" xy="0,0" size="61,53"/>
+  </displayList>
+</component>

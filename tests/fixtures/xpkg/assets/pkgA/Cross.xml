@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="120,80">
+  <displayList>
+    <image id="n0_img" name="crossImg" src="i_b" fileName="pic.png" pkg="pkgb" xy="0,0" size="61,53"/>
+    <component id="n1_cmp" name="crossCmp" src="c_child" fileName="Child.xml" pkg="pkgb" xy="0,60" size="120,20"/>
+  </displayList>
+</component>

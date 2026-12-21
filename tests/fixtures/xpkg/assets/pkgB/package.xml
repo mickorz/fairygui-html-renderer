@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<packageDescription id="pkgb">
+  <resources>
+    <component id="c_child" name="Child.xml" path="/"/>
+    <image id="i_b" name="pic.png" path="/" width="61" height="53"/>
+  </resources>
+</packageDescription>

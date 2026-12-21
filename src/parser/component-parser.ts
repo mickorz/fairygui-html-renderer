@@ -54,6 +54,8 @@ export interface ParsedNode {
   childComp?: { file: string; comp: ParsedComponent; pkg?: import("./package-parser.js").FairyPackage };
   /** loader 节点 url 指向包内 image 的解析结果（由 scene-builder 构建填充） */
   loaderRes?: ImageResource | OtherResource;
+  /** image 节点跨包引用（pkg 属性）的解析结果（由 scene-builder 构建填充） */
+  imageRes?: ImageResource;
   /** 构建期解析的 BMFont 位图字体（ui:// font 属性，字符 -> 图文件表） */
   bitmapFont?: BitmapFontResolved;
   /** list 静态展开项（E4） */
@@ -126,7 +128,7 @@ function parsePair(s: string | undefined): [number, number] | undefined {
   return [parts[0] ?? 0, parts[1] ?? 0];
 }
 
-const KNOWN_TYPES = new Set(["image", "text", "richtext", "inputtext", "graph", "group", "component", "list", "loader", "jta"]);
+const KNOWN_TYPES = new Set(["image", "text", "richtext", "inputtext", "graph", "group", "component", "list", "loader", "jta", "movieclip"]);
 const GEAR_KINDS: { tag: string; kind: Gear["kind"] }[] = [
   { tag: "gearDisplay", kind: "display" },
   { tag: "gearDisplay2", kind: "display2" },

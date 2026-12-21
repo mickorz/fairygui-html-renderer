@@ -20,6 +20,7 @@
     <jta id="n7" name="animGearAni" xy="330,0" src="m_a">
       <gearAni controller="c_g" pages="1" values="1,p,," default="0,p,,"/>
     </jta>
+    <movieclip id="n12" name="mcNode" xy="260,90" src="m_a" blend="add"/>
     <graph id="n8" name="d2Hidden" xy="0,60" size="10,10" type="rect" fillColor="#ffff0000">
       <gearDisplay2 controller="c_g2" pages="1" condition="0"/>
     </graph>

@@ -13,6 +13,33 @@ import { pickGearValue } from "../renderer/gear.js";
 const compCache = new Map<string, ParsedComponent>();
 // 工程级资源索引缓存（按 root）：loader/list/UBB img 的 ui:// 解析共用，避免逐节点重建
 const globalIndexCache = new Map<string, GlobalIndex>();
+// 包缓存（按包目录）：跨包引用（pkg 属性 / ui://）解析目标包共用，避免逐节点读盘
+const pkgCache = new Map<string, FairyPackage>();
+
+function loadPackageCached(pkgDir: string): FairyPackage {
+  const key = path.normalize(pkgDir);
+  let pkg = pkgCache.get(key);
+  if (!pkg) {
+    pkg = loadPackage(key);
+    pkgCache.set(key, pkg);
+  }
+  return pkg;
+}
+
+/**
+ * 节点资源引用解析：XML pkg + src 跨包引用（OpenFairy FairyXml.cs 语义：等价 ui://<pkg><src>，
+ * pkg 为 package.xml 的包 id）。无 pkg 属性时回退当前包 byId。返回目标包与资源。
+ */
+function resolveRefResource(node: ParsedNode, opts: SceneOptions): { pkg: FairyPackage; resource: Resource } | null {
+  const pkgAttr = node.attrs.pkg;
+  if (pkgAttr && opts.root) {
+    const hit = globalIndexOf(opts.root).resolve(pkgAttr, node.src ?? "");
+    if (!hit) return null;
+    return { pkg: loadPackageCached(hit.pkgDir), resource: hit.resource };
+  }
+  const r = opts.pkg.byId(node.src ?? "");
+  return r ? { pkg: opts.pkg, resource: r } : null;
+}
 
 function globalIndexOf(root: string): GlobalIndex {
   const norm = path.normalize(root);
@@ -44,6 +71,7 @@ export function getComponent(xmlFile: string, opts?: GetOptions): ParsedComponen
 export function clearCache(): void {
   compCache.clear();
   globalIndexCache.clear();
+  pkgCache.clear();
 }
 
 export interface SceneOptions {
@@ -114,12 +142,19 @@ export function buildScene(comp: ParsedComponent, opts: SceneOptions, ctx?: Buil
         return hit2 && hit2.resource.kind === "image" ? `[img]${hit2.resource.file}[/img]` : m;
       });
     }
+    // image 跨包引用：pkg 属性（等价 ui://<pkg><src>），构建期解析填充 imageRes（同 loaderRes 范式）
+    if (copy.type === "image" && copy.attrs.pkg && opts.root) {
+      const hit = resolveRefResource(copy, opts);
+      if (hit && hit.resource.kind === "image") copy.imageRes = hit.resource;
+    }
     if (copy.type !== "component" || !copy.src) return copy;
-    const res = opts.pkg.byId(copy.src);
+    const ref = resolveRefResource(copy, opts);
+    const res = ref?.resource;
     if (!res || res.kind !== "component") {
       copy.unsupported = `component 引用资源 ${copy.src ?? "?"} 未找到`;
       return copy;
     }
+    const childPkg = ref!.pkg;
     const childFile = path.normalize(res.file);
     if (fullStack.includes(childFile)) {
       copy.unsupported = `循环引用: ${path.basename(childFile)}`;
@@ -127,12 +162,12 @@ export function buildScene(comp: ParsedComponent, opts: SceneOptions, ctx?: Buil
       return copy;
     }
     // 子层稳定键以子组件资源 id 续接：...~pkgId.resId（层间 ~ 避开 HTML 属性转义）
-    const childResId = resourceIdOf(opts.pkg, childFile) ?? path.basename(childFile, ".xml");
-    const childKeyPrefix = `${copy.stableKey}~${opts.pkg.id}.${childResId}`;
+    const childResId = resourceIdOf(childPkg, childFile) ?? path.basename(childFile, ".xml");
+    const childKeyPrefix = `${copy.stableKey}~${childPkg.id}.${childResId}`;
     copy.childComp = {
       file: childFile,
-      pkg: opts.pkg,
-      comp: buildScene(getComponent(childFile), opts, {
+      pkg: childPkg,
+      comp: buildScene(getComponent(childFile), { ...opts, pkg: childPkg }, {
         stack: [...fullStack, childFile],
         parentPath: copy.instancePath,
         keyPrefix: childKeyPrefix,
@@ -170,12 +205,12 @@ function expandLoaderComponent(
     opts.onCycle?.(childFile, stack);
     return;
   }
-  const childPkg = loadPackage(hit.pkgDir);
+  const childPkg = loadPackageCached(hit.pkgDir);
   const childResId = resourceIdOf(childPkg, childFile) ?? path.basename(childFile, ".xml");
   copy.childComp = {
     file: childFile,
     pkg: childPkg,
-    comp: buildScene(getComponent(childFile), { pkg: childPkg, root: opts.root }, {
+    comp: buildScene(getComponent(childFile), { ...opts, pkg: childPkg }, {
       stack: [...stack, childFile],
       parentPath: `${copy.instancePath}`,
       keyPrefix: `${copy.stableKey}~${childPkg.id}.${childResId}`,

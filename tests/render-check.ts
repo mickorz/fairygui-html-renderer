@@ -209,6 +209,9 @@ check("K：jta 首帧 data URL 渲染", /data-fgui-name="anim0"[^>]*><img src="d
 check("K：jta 首帧帧 0 整图矩形", /data-fgui-name="anim0"[^>]*><img[^>]*left:0px;top:0px;width:61px;height:53px/.test(flat(p3Html)));
 check("K：jta frame 属性指定帧", /data-fgui-name="animFrame1"[^>]*><img[^>]*left:5px;top:10px;width:30px;height:26px/.test(flat(p3Html)));
 check("K：jta 尺寸缺省取动画画布尺寸", /data-fgui-name="anim0"[^>]*width:61px;height:53px/.test(flat(p3Html)));
+// 真实导出版 displayList 直挂 movieclip 标签（同 jta 渲染，不再报未支持）
+check("K：movieclip 节点接入 jta 首帧渲染", /data-fgui-name="mcNode"[^>]*><img src="data:image\/png;base64/.test(flat(p3Html)) && !p3Html.includes("节点类型 movieclip 未支持"));
+check("K：blend=add -> mix-blend-mode:plus-lighter", /data-fgui-name="mcNode"[^>]*mix-blend-mode:plus-lighter/.test(flat(p3Html)));
 // gear 系列（c_g homePage=specific -> 页 1 生效）
 check("K：gearLook alpha/rotation/grayed", /data-fgui-name="lookGraph"[^>]*opacity:0\.54;transform:rotate\(180deg\);filter:grayscale\(1\)/.test(flat(p3Html)));
 check("K：gearText 默认页文本覆盖", p3Html.includes(">GEARED</div>"));
@@ -245,6 +248,16 @@ check("L2：ProgressBar reverse 反向 + valueAndmax 标题", /data-fgui-name="p
 check("L2：Slider 语义与填充（aria-valuenow=80，bar 80 宽）", /<div data-fgui-ext="Slider" role="progressbar"[^>]*aria-valuenow="80"[^>]*data-fgui-name="slider"[\s\S]*?data-fgui-name="bar"[^>]*width:80px/.test(flat(p4Html)));
 // grip 跟随 bar 右边缘（relation right-right 联动）：bar 100->80 收缩 20，grip 44 -> 24
 check("L2：Slider grip 随 bar 右边缘平移（44 -> 24）", /data-fgui-name="grip"[^>]*left:24px/.test(flat(p4Html)));
+
+// ===== 跨包引用：XML pkg 属性（等价 ui://<pkg><src>，OpenFairy FairyXml 语义） =====
+const xpkgRoot = path.resolve("tests/fixtures/xpkg");
+const pkgADir = path.join(xpkgRoot, "assets", "pkgA");
+const pkgA = loadPackage(pkgADir);
+const crossScene = buildScene(getComponent(path.join(pkgADir, "Cross.xml"), { fresh: true }), { pkg: pkgA, root: xpkgRoot });
+const crossHtml = renderHtml(crossScene, { pkg: pkgA, toAssetUrl: (f) => f });
+check("跨包：pkg 属性 image 解析为 pkgB 的图（无未找到上报）", !crossHtml.includes("<div class=\"unsupported-list\">") && /<img [^>]*src="[^"]*pkgB[^"]*pic\.png"/.test(crossHtml));
+check("跨包：pkg 属性 component 展开（子节点渲染出来）", crossHtml.includes("crossCmp") && crossHtml.includes("siblingImg"));
+check("跨包：子组件内部资源用目标包上下文（解析到 pkgB 图片）", /<img [^>]*data-fgui-name="siblingImg"[^>]*src="[^"]*pkgB[^"]*pic\.png"/.test(crossHtml));
 
 // ===== 阶段 N：N1 可滚容器 + N5 树骨架 =====
 // N1：组件级 overflow=scroll -> 可滚容器（overflow:auto）

@@ -36,6 +36,8 @@ export function renderComponentCore(input: NodeRenderInput): string {
   // 组件级 overflow：hidden 裁剪；scroll 可滚容器（N1：CSS overflow:auto，滚动条外观与 FairyGUI 不一致，接受）
   const clip = child.overflow === "hidden" ? ";overflow:hidden" : child.overflow === "scroll" ? ";overflow:auto" : "";
   // 嵌套容器：子节点 absolute 定位相对本容器（path/key 已由 buildScene 填充）
-  const inner = renderChildren(child, ctx, [...stack, node.childComp.file]);
+  // 跨包 component（pkg 属性）：子场景资源用目标包 ctx 渲染（同 list-node item.pkg 范式）
+  const childCtx = node.childComp.pkg ? { pkg: node.childComp.pkg, toAssetUrl: ctx.toAssetUrl } : ctx;
+  const inner = renderChildren(child, childCtx, [...stack, node.childComp.file]);
   return `<div ${attrs} class="fgui-node" style="${gearStyle}${baseStyle(geo, node)}${clip}">${inner}</div>`;
 }

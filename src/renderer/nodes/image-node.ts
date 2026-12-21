@@ -36,7 +36,7 @@ function fillMethodStyle(node: ParsedNode): string | null {
 export function renderImageNode(input: NodeRenderInput): string {
   const { node, comp, ctx, geo, gearStyle, colorOverride, unsupported, tints } = input;
   const attrs = dataAttrs(node, comp.file);
-  const res = ctx.pkg.byId(node.src ?? "");
+  const res = node.imageRes ?? ctx.pkg.byId(node.src ?? "");
   if (!res || res.kind !== "image") {
     unsupported.push({ nodeId: node.id, reason: `image 引用资源 ${node.src ?? "?"} 未找到` });
     return `<div ${attrs} class="fgui-node" style="${gearStyle}${baseStyle(geo, node)};border:1px dashed #ff4d4f"></div>`;
